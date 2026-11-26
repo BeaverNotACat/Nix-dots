@@ -6,4 +6,6 @@ in
 {
   "modules/hardware/network/secrets.age".publicKeys = keys;
   "modules/proxies/hysteria/config.yaml.age".publicKeys = keys;
+  "modules/proxies/singbox/password.age".publicKeys = keys;
+  "modules/proxies/singbox/host.age".publicKeys = keys;
 }

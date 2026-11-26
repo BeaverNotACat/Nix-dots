@@ -8,5 +8,6 @@
     ./proxies
     ./agenix
     ./cli
+    ./singbox
   ];
 }
