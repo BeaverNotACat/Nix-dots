@@ -5,7 +5,6 @@
     ./programming
     ./gui
     ./greetd
-    ./proxies
     ./agenix
     ./cli
     ./singbox
