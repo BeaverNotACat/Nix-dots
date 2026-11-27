@@ -13,16 +13,12 @@
       inbounds = [
         {
           type = "tun";
-          tag = "tun-in";
-
           interface_name = "tun0";
 
           address = [
             "172.19.0.1/30"
             "fdfe:dcba:9876::1/126"
           ];
-
-          mtu = 1400;
 
           auto_route = true;
           auto_redirect = true;
@@ -94,7 +90,7 @@
             format = "binary";
             url = "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ru.srs";
             download_detour = "direct";
-            update_interval = "1d";
+            update_interval = "7d";
           }
 
           {
@@ -103,7 +99,7 @@
             format = "binary";
             url = "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ru.srs";
             download_detour = "direct";
-            update_interval = "1d";
+            update_interval = "7d";
           }
 
           {
@@ -112,7 +108,7 @@
             format = "binary";
             url = "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ip-geo-detect.srs";
             download_detour = "direct";
-            update_interval = "1d";
+            update_interval = "7d";
           }
         ];
 
