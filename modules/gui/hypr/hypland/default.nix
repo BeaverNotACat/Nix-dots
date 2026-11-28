@@ -4,101 +4,292 @@
   username,
   ...
 }:
+
 let
-  exec_once_script = pkgs.pkgs.writeShellScriptBin "start" ''
+  startScript = pkgs.writeShellScriptBin "start" ''
     ${pkgs.waybar}/bin/waybar &
     ${pkgs.dunst}/bin/dunst &
     ${pkgs.walker}/bin/walker --gapplication-service
   '';
+
+  lua = lib.generators.mkLuaInline;
+
+  workspaceBinds = builtins.concatLists (
+    builtins.genList (
+      key:
+      let
+        workspace = if key == 0 then 10 else key;
+        ws = toString workspace;
+        k = toString key;
+      in
+      [
+        {
+          _args = [
+            (lua ''"SUPER + ${k}"'')
+            (lua "hl.dsp.focus({ workspace = ${ws} })")
+          ];
+        }
+        {
+          _args = [
+            (lua ''"SUPER + SHIFT + ${k}"'')
+            (lua "hl.dsp.window.move({ workspace = ${ws} })")
+          ];
+        }
+      ]
+    ) 10
+  );
+
 in
 {
   programs.hyprland.enable = true;
+
   home-manager.users.${username} = _: {
     wayland.windowManager.hyprland = {
       enable = true;
-      configType = "hyprlang";
+      configType = "lua";
 
       settings = {
-        "$mainMod" = "SUPER";
-        exec-once = "${exec_once_script}/bin/start";
+        # Monitors
         monitor = [
-          "eDP-1,prefered,1920x0,1"
-          "DP-2,prefered,0x0,1"
+          {
+            output = "eDP-1";
+            mode = "preferred";
+            position = "1920x0";
+            scale = 1;
+          }
+          {
+            output = "DP-2";
+            mode = "preferred";
+            position = "0x0";
+            scale = 1;
+          }
         ];
-        input = {
-          kb_layout = "us,ru";
-          kb_options = "grp:toggle";
-          follow_mouse = 1;
-          touchpad = {
-            natural_scroll = true;
+
+        # Startup
+        on = {
+          _args = [
+            "hyprland.start"
+            (lua ''
+              function()
+                hl.exec_cmd("${startScript}/bin/start")
+              end
+            '')
+          ];
+        };
+
+        # Input
+        config = {
+          input = {
+            kb_layout = "us,ru";
+            kb_options = "grp:toggle";
+            follow_mouse = 1;
+
+            touchpad = {
+              natural_scroll = true;
+            };
+          };
+
+          # General
+          general = {
+            gaps_in = 3;
+            gaps_out = 3;
+          };
+
+          # Decoration
+          decoration = {
+            rounding = 7;
+          };
+
+          # Animations
+          animations = {
+            enabled = true;
+          };
+
+          # Misc
+          misc = {
+            disable_autoreload = true;
+            force_default_wallpaper = 2;
+            disable_hyprland_logo = lib.mkForce false;
           };
         };
-        bindm = [
-          "$mainMod, mouse:272, movewindow"
-          "$mainMod, mouse:273, resizewindow"
-        ];
-        binde = [
-          ", XF86AudioRaiseVolume, exec, pactl set-sink-volume @DEFAULT_SINK@ +5%"
-          ", XF86AudioLowerVolume, exec, pactl set-sink-volume @DEFAULT_SINK@ -5%"
-          ", XF86AudioMute, exec, pactl set-sink-mute @DEFAULT_SINK@ 'toggle'"
-          ", XF86AudioMicMute, exec, pactl set-sink-mute @DEFAULT_SOURCE@ 'toggle'"
-          ", xf86MonBrightnessUp, exec, brightnessctl s 5%+"
-          ", xf86MonBrightnessDown, exec, brightnessctl s 5%-"
-        ];
+
+        # Mouse bindings
         bind = [
-          "$mainMod, BACKSPACE, exit, "
-          "$mainMod, SPACE, exec, walker"
-          "$mainMod, ESCAPE, exec, hyprlock"
-          "$mainMod, S, exec, kitty"
-          "$mainMod, D, exec, zen"
-          ", Print, exec, grim - | wl-copy --type=image/png"
-          "$mainMod, Print, exec, slurp | grim -g - - | wl-copy --type=image/png"
+          {
+            _args = [
+              (lua ''"SUPER + mouse:272"'')
+              (lua "hl.dsp.window.drag()")
+            ];
+          }
+          {
+            _args = [
+              (lua ''"SUPER + mouse:273"'')
+              (lua "hl.dsp.window.resize()")
+            ];
+          }
 
-          "$mainMod, R, killactive,"
-          "$mainMod, F, fullscreen,"
-          "$mainMod, V, togglefloating,"
-          "$mainMod, C, pin,"
+          # Applications
+          {
+            _args = [
+              (lua ''"SUPER + BACKSPACE"'')
+              (lua "hl.dsp.exit()")
+            ];
+          }
+          {
+            _args = [
+              (lua ''"SUPER + SPACE"'')
+              (lua ''hl.dsp.exec_cmd("walker")'')
+            ];
+          }
+          {
+            _args = [
+              (lua ''"SUPER + ESCAPE"'')
+              (lua ''hl.dsp.exec_cmd("hyprlock")'')
+            ];
+          }
+          {
+            _args = [
+              (lua ''"SUPER + S"'')
+              (lua ''hl.dsp.exec_cmd("kitty")'')
+            ];
+          }
+          {
+            _args = [
+              (lua ''"SUPER + D"'')
+              (lua ''hl.dsp.exec_cmd("zen")'')
+            ];
+          }
 
-          "$mainMod, H, movefocus, l"
-          "$mainMod, L, movefocus, r"
-          "$mainMod, K, movefocus, u"
-          "$mainMod, J, movefocus, d"
+          # Screenshots
+          {
+            _args = [
+              (lua ''"Print"'')
+              (lua ''hl.dsp.exec_cmd("grim - | wl-copy --type=image/png")'')
+            ];
+          }
+          {
+            _args = [
+              (lua ''"SUPER + Print"'')
+              (lua ''hl.dsp.exec_cmd("slurp | grim -g - - | wl-copy --type=image/png")'')
+            ];
+          }
+
+          # Window management
+          {
+            _args = [
+              (lua ''"SUPER + R"'')
+              (lua "hl.dsp.window.close()")
+            ];
+          }
+          {
+            _args = [
+              (lua ''"SUPER + F"'')
+              (lua "hl.dsp.window.fullscreen()")
+            ];
+          }
+          {
+            _args = [
+              (lua ''"SUPER + V"'')
+              (lua ''hl.dsp.window.float({ action = "toggle" })'')
+            ];
+          }
+          {
+            _args = [
+              (lua ''"SUPER + C"'')
+              (lua "hl.dsp.window.pin()")
+            ];
+          }
+
+          # Focus
+          {
+            _args = [
+              (lua ''"SUPER + H"'')
+              (lua ''hl.dsp.focus({ direction = "left" })'')
+            ];
+          }
+          {
+            _args = [
+              (lua ''"SUPER + L"'')
+              (lua ''hl.dsp.focus({ direction = "right" })'')
+            ];
+          }
+          {
+            _args = [
+              (lua ''"SUPER + K"'')
+              (lua ''hl.dsp.focus({ direction = "up" })'')
+            ];
+          }
+          {
+            _args = [
+              (lua ''"SUPER + J"'')
+              (lua ''hl.dsp.focus({ direction = "down" })'')
+            ];
+          }
+
+          # Audio
+          {
+            _args = [
+              (lua ''"XF86AudioRaiseVolume"'')
+              (lua ''hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ +5%")'')
+              { repeating = true; }
+            ];
+          }
+          {
+            _args = [
+              (lua ''"XF86AudioLowerVolume"'')
+              (lua ''hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ -5%")'')
+              { repeating = true; }
+            ];
+          }
+          {
+            _args = [
+              (lua ''"XF86AudioMute"'')
+              (lua ''hl.dsp.exec_cmd("pactl set-sink-mute @DEFAULT_SINK@ toggle")'')
+            ];
+          }
+          {
+            _args = [
+              (lua ''"XF86AudioMicMute"'')
+              (lua ''hl.dsp.exec_cmd("pactl set-source-mute @DEFAULT_SOURCE@ toggle")'')
+            ];
+          }
+
+          # Brightness
+          {
+            _args = [
+              (lua ''"XF86MonBrightnessUp"'')
+              (lua ''hl.dsp.exec_cmd("brightnessctl s 5%+")'')
+              { repeating = true; }
+            ];
+          }
+          {
+            _args = [
+              (lua ''"XF86MonBrightnessDown"'')
+              (lua ''hl.dsp.exec_cmd("brightnessctl s 5%-")'')
+              { repeating = true; }
+            ];
+          }
         ]
-        ++ (
-          # workspaces: binds $mod + [shift +] {0..9} to [move to] workspace {1..10}
-          builtins.concatLists (
-            builtins.genList (
-              key:
-              let
-                workspace = if key != 0 then key else 10;
-              in
-              [
-                "$mainMod, ${toString key}, workspace, ${toString workspace}"
-                "$mainMod SHIFT, ${toString key}, movetoworkspace, ${toString workspace}"
-              ]
-            ) 10
-          )
-        );
+        ++ workspaceBinds;
+
+        # Gestures
         gesture = [
-          "3, horizontal, workspace"
-          "3, vertical, fullscreen"
-          "4, down, close"
+          {
+            fingers = 3;
+            direction = "horizontal";
+            action = "workspace";
+          }
+          {
+            fingers = 3;
+            direction = "vertical";
+            action = "fullscreen";
+          }
+          {
+            fingers = 4;
+            direction = "down";
+            action = "close";
+          }
         ];
-        animations = {
-          enabled = "yes";
-        };
-        general = {
-          gaps_in = 3;
-          gaps_out = 3;
-        };
-        decoration = {
-          rounding = 7;
-        };
-        misc = {
-          disable_autoreload = true;
-          force_default_wallpaper = 2;
-          disable_hyprland_logo = lib.mkForce false;
-        };
       };
     };
   };
